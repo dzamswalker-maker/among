@@ -222,6 +222,9 @@
     color:var(--muted);
     font-variant-numeric:tabular-nums;
     margin-left:auto;
+    min-width:38px;
+    text-align:right;
+    flex-shrink:0;
   }
   .post-body{
     font-size:14.5px;
@@ -413,18 +416,32 @@
     return false;
   }
 
+  let lastPostsSignature = "";
+
   async function fetchPosts(){
     if(isUserTyping()) return;
     try{
       const data = await api(API);
-      cachedPosts = data.posts || [];
+      const posts = data.posts || [];
+      const signature = JSON.stringify(posts.map(p => [p.id, p.ts, p.reactions, (p.replies||[]).length]));
       statusDot.classList.remove('off');
-      const scrollY = window.scrollY;
-      render();
-      window.scrollTo(0, scrollY);
+      if(signature !== lastPostsSignature){
+        lastPostsSignature = signature;
+        cachedPosts = posts;
+        const scrollY = window.scrollY;
+        render();
+        window.scrollTo(0, scrollY);
+      }
     }catch(e){
       statusDot.classList.add('off');
     }
+  }
+
+  function updateTimes(){
+    document.querySelectorAll('[data-ts]').forEach(el => {
+      const ts = parseInt(el.getAttribute('data-ts'), 10);
+      if(!isNaN(ts)) el.textContent = timeAgo(ts);
+    });
   }
 
   function reactionsRow(post){
@@ -442,7 +459,7 @@
         <div class="avatar sm" style="background:${r.anon ? 'var(--avatar-anon)' : 'var(--avatar-named)'}">${escapeHtml(r.author.charAt(0).toUpperCase())}</div>
         <div class="reply-body">
           <span class="reply-author" style="color:${r.anon ? 'var(--orange)' : 'var(--text)'}">${escapeHtml(r.author)}</span>
-          <span class="reply-time">${timeAgo(r.ts)}</span>
+          <span class="reply-time" data-ts="${r.ts}">${timeAgo(r.ts)}</span>
           <div class="reply-text">${escapeHtml(r.text)}</div>
         </div>
       </div>
@@ -467,7 +484,7 @@
         <div class="post-head">
           <div class="avatar">${escapeHtml(p.author.charAt(0).toUpperCase())}</div>
           <span class="post-author">${escapeHtml(p.author)}</span>
-          <span class="post-time">${timeAgo(p.ts)}</span>
+          <span class="post-time" data-ts="${p.ts}">${timeAgo(p.ts)}</span>
         </div>
         <div class="post-body">${escapeHtml(p.text)}</div>
         <div class="post-actions">
@@ -533,16 +550,7 @@
       });
     });
   }
-async function fetchPosts(){
-    try{
-      const data = await api(API);
-      cachedPosts = data.posts || [];
-      statusDot.classList.remove('off');
-      render();
-    }catch(e){
-      statusDot.classList.add('off');
-    }
-  }
+
   toggleWrap.addEventListener('click', () => {
     isAnon = !isAnon;
     toggle.classList.toggle('on', isAnon);
@@ -596,6 +604,7 @@ async function fetchPosts(){
 
   fetchPosts();
   setInterval(fetchPosts, 4000);
+  setInterval(updateTimes, 15000);
 </script>
 </body>
 </html>
