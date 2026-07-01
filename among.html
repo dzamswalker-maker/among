@@ -405,12 +405,23 @@
     return res.json();
   }
 
+  function isUserTyping(){
+    const el = document.activeElement;
+    if(!el) return false;
+    if(el === input && input.value.trim().length > 0) return true;
+    if(el.classList && el.classList.contains('reply-input')) return true;
+    return false;
+  }
+
   async function fetchPosts(){
+    if(isUserTyping()) return;
     try{
       const data = await api(API);
       cachedPosts = data.posts || [];
       statusDot.classList.remove('off');
+      const scrollY = window.scrollY;
       render();
+      window.scrollTo(0, scrollY);
     }catch(e){
       statusDot.classList.add('off');
     }
