@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>Among — Connexion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#2b2520;
+    --surface:#1c1813;
+    --surface-2:#352c23;
+    --border:#433a30;
+    --text:#f3ede4;
+    --muted:#9c9086;
+    --orange:#d97a45;
+    --orange-dim:#d97a4533;
+    --error:#e0685a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html, body{-webkit-user-select:none;user-select:none;}
+  input{-webkit-user-select:text;user-select:text;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    padding:18px 20px 6px;
+  }
+  .back-btn{
+    width:34px;height:34px;
+    border-radius:50%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;
+    cursor:pointer;
+  }
+  main{
+    flex:1;
+    max-width:440px;
+    width:100%;
+    margin:0 auto;
+    padding:34px 22px 40px;
+  }
+  .logo{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:30px;
+    text-align:center;
+    margin-bottom:6px;
+  }
+  .logo span.a{color:#fff;}
+  .logo span.mong{color:var(--orange);font-style:italic;}
+  .tagline{
+    text-align:center;
+    font-size:12.5px;
+    color:var(--muted);
+    font-style:italic;
+    margin-bottom:36px;
+  }
+  .field{margin-bottom:14px;}
+  label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  input[type=text], input[type=password]{
+    width:100%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:13px 14px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    outline:none;
+  }
+  input:focus{border-color:var(--orange);}
+  input::placeholder{color:var(--muted);}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{padding-right:44px;}
+  .pw-toggle{
+    position:absolute;
+    right:6px;top:50%;
+    transform:translateY(-50%);
+    background:none;border:none;
+    color:var(--muted);
+    font-size:12.5px;
+    font-weight:700;
+    cursor:pointer;
+    padding:8px;
+  }
+  .pw-toggle.active{color:var(--orange);}
+  .forgot-link{
+    display:block;
+    text-align:right;
+    font-size:12.5px;
+    color:var(--orange);
+    background:none;border:none;
+    cursor:pointer;
+    margin-top:8px;
+    margin-bottom:22px;
+    padding:0;
+  }
+  .error-box{
+    background:#e0685a1a;
+    border:1px solid #e0685a55;
+    color:var(--error);
+    font-size:13px;
+    padding:10px 12px;
+    border-radius:10px;
+    margin-bottom:16px;
+    display:none;
+  }
+  .error-box.show{display:block;}
+  .primary-btn{
+    width:100%;
+    background:var(--orange);
+    color:#1c1813;
+    border:none;
+    padding:14px;
+    border-radius:24px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .primary-btn:disabled{opacity:0.4;}
+  .divider{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:26px 0;
+    color:var(--muted);
+    font-size:12px;
+  }
+  .divider::before, .divider::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--border);
+  }
+  .secondary-btn{
+    width:100%;
+    background:transparent;
+    color:var(--orange);
+    border:1px solid var(--orange);
+    padding:13px;
+    border-radius:24px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+  }
+  .step{display:none;}
+  .step.active{display:block;}
+  .sub{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+  .found-box{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px;
+    font-size:14px;
+    margin-bottom:18px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="back-btn" id="backBtn">‹</button>
+</header>
+
+<main>
+  <div class="logo"><span class="a">A</span><span class="mong">mong</span></div>
+  <div class="tagline">le mur qu'on partage</div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Étape connexion -->
+  <section class="step active" data-step="login">
+    <div class="field">
+      <label for="identifier">Numéro de téléphone ou e-mail</label>
+      <input type="text" id="identifier" name="username" autocomplete="username" inputmode="email" placeholder="Numéro de téléphone ou e-mail">
+    </div>
+    <div class="field">
+      <label for="password">Mot de passe</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" name="current-password" autocomplete="current-password" placeholder="Mot de passe">
+        <button type="button" class="pw-toggle" data-toggle="password">Afficher</button>
+      </div>
+    </div>
+    <button class="forgot-link" id="forgotBtn">Mot de passe oublié ?</button>
+    <button class="primary-btn" id="loginBtn">Connexion</button>
+    <div class="divider">ou</div>
+    <button class="secondary-btn" id="goSignup">Créer un nouveau compte</button>
+  </section>
+
+  <!-- Étape recherche compte -->
+  <section class="step" data-step="search">
+    <h1 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:8px;">Trouver ton compte</h1>
+    <div class="sub">Entre ton e-mail ou ton numéro de téléphone pour retrouver ton compte.</div>
+    <div class="field">
+      <label for="searchId">E-mail ou numéro de téléphone</label>
+      <input type="text" id="searchId" name="username" autocomplete="username" placeholder="E-mail ou numéro de téléphone">
+    </div>
+    <button class="primary-btn" id="searchBtn">Rechercher</button>
+  </section>
+
+  <!-- Étape reset password -->
+  <section class="step" data-step="reset">
+    <h1 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:8px;">Compte trouvé</h1>
+    <div class="found-box" id="foundBox"></div>
+    <div class="sub">Choisis un nouveau mot de passe.</div>
+    <div class="field">
+      <label for="newPassword">Nouveau mot de passe</label>
+      <div class="pw-wrap">
+        <input type="password" id="newPassword" name="new-password" autocomplete="new-password" placeholder="Nouveau mot de passe">
+        <button type="button" class="pw-toggle" data-toggle="newPassword">Afficher</button>
+      </div>
+    </div>
+    <button class="primary-btn" id="resetBtn">Réinitialiser le mot de passe</button>
+  </section>
+</main>
+
+<script>
+  const errorBox = document.getElementById('errorBox');
+  const backBtn = document.getElementById('backBtn');
+  let foundIdentifier = "";
+
+  function showError(msg){ errorBox.textContent = msg; errorBox.classList.add('show'); }
+  function clearError(){ errorBox.classList.remove('show'); }
+
+  function goStep(name){
+    clearError();
+    document.querySelectorAll('.step').forEach(s => s.classList.toggle('active', s.dataset.step === name));
+  }
+
+  backBtn.addEventListener('click', () => {
+    const activeStep = document.querySelector('.step.active').dataset.step;
+    if(activeStep === 'login'){
+      window.location.href = 'among.html';
+    }else{
+      goStep('login');
+    }
+  });
+
+  document.getElementById('goSignup').addEventListener('click', () => {
+    window.location.href = 'signup.html';
+  });
+
+  document.querySelectorAll('.pw-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.toggle);
+      const isPw = input.type === 'password';
+      input.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? 'Masquer' : 'Afficher';
+      btn.classList.toggle('active', isPw);
+    });
+  });
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    clearError();
+    const identifier = document.getElementById('identifier').value.trim();
+    const password = document.getElementById('password').value;
+    if(!identifier || !password){ showError('Merci de remplir les deux champs.'); return; }
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.textContent = 'Connexion…';
+    try{
+      const res = await fetch('/api/login', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({identifier, password})
+      });
+      const data = await res.json();
+      if(!res.ok){
+        showError(data.error || 'Connexion impossible.');
+        btn.disabled = false;
+        btn.textContent = 'Connexion';
+        return;
+      }
+      localStorage.setItem('among_token', data.token);
+      localStorage.setItem('among_user', JSON.stringify(data.user));
+      window.location.href = 'among.html';
+    }catch(e){
+      showError('Impossible de contacter le serveur.');
+      btn.disabled = false;
+      btn.textContent = 'Connexion';
+    }
+  });
+
+  document.getElementById('forgotBtn').addEventListener('click', () => {
+    goStep('search');
+  });
+
+  document.getElementById('searchBtn').addEventListener('click', async () => {
+    clearError();
+    const identifier = document.getElementById('searchId').value.trim();
+    if(!identifier){ showError('Entre un e-mail ou un numéro.'); return; }
+    const btn = document.getElementById('searchBtn');
+    btn.disabled = true;
+    try{
+      const res = await fetch('/api/account/search', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({identifier})
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      if(!res.ok){
+        showError(data.error || 'Aucun compte trouvé.');
+        return;
+      }
+      foundIdentifier = identifier;
+      document.getElementById('foundBox').textContent = 'Compte associé à ' + data.masked;
+      goStep('reset');
+    }catch(e){
+      btn.disabled = false;
+      showError('Impossible de contacter le serveur.');
+    }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    clearError();
+    const newPassword = document.getElementById('newPassword').value;
+    if(newPassword.length < 6){ showError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+    const btn = document.getElementById('resetBtn');
+    btn.disabled = true;
+    btn.textContent = 'Enregistrement…';
+    try{
+      const res = await fetch('/api/account/reset-password', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({identifier: foundIdentifier, new_password: newPassword})
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      btn.textContent = 'Réinitialiser le mot de passe';
+      if(!res.ok){
+        showError(data.error || 'Une erreur est survenue.');
+        return;
+      }
+      document.getElementById('identifier').value = foundIdentifier;
+      goStep('login');
+    }catch(e){
+      btn.disabled = false;
+      btn.textContent = 'Réinitialiser le mot de passe';
+      showError('Impossible de contacter le serveur.');
+    }
+  });
+
+  document.addEventListener('contextmenu', (e) => {
+    const tag = e.target.tagName;
+    if(tag !== 'INPUT'){ e.preventDefault(); }
+  });
+</script>
+</body>
+</html>
