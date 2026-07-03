@@ -7,12 +7,22 @@ import os
 import re
 import secrets
 import smtplib
+import socket
 import threading
 import time
 import uuid
 from email.mime.text import MIMEText
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
+
+# Render (offre gratuite) ne supporte pas les connexions sortantes IPv6,
+# ce qui casse smtplib vers Gmail ("Network is unreachable"). On force IPv4
+# pour toutes les résolutions DNS, tout en gardant le nom d'hôte pour la
+# validation du certificat TLS.
+_orig_getaddrinfo = socket.getaddrinfo
+def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+socket.getaddrinfo = _ipv4_getaddrinfo
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE, "wall.json")
