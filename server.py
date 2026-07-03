@@ -6,9 +6,11 @@ import json
 import os
 import re
 import secrets
+import smtplib
 import threading
 import time
 import uuid
+from email.mime.text import MIMEText
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -23,6 +25,34 @@ REACTION_EMOJIS = {"❤️", "👍", "😂", "😮", "😢"}
 LOGIN_ATTEMPTS = {}  # ip -> [timestamps]
 MAX_ATTEMPTS = 6
 WINDOW_SECONDS = 120
+
+RESET_CODES = {}  # identifier -> {"code": str, "expires": ts, "attempts": int}
+RESET_CODE_TTL = 600  # 10 minutes
+MAX_CODE_ATTEMPTS = 5
+
+GMAIL_USER = os.environ.get("GMAIL_USER", "")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "")
+
+
+def send_verification_email(to_email, code):
+    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
+        print("[among] GMAIL_USER / GMAIL_APP_PASSWORD non configurés, email non envoyé")
+        return False
+    try:
+        msg = MIMEText(
+            f"Ton code de vérification Among est : {code}\n\n"
+            f"Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email."
+        )
+        msg["Subject"] = "Among — Code de vérification"
+        msg["From"] = GMAIL_USER
+        msg["To"] = to_email
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+            server.sendmail(GMAIL_USER, [to_email], msg.as_string())
+        return True
+    except Exception as e:
+        print("[among] échec envoi email:", e)
+        return False
 
 
 def load_json(path, default):
@@ -273,13 +303,53 @@ class Handler(BaseHTTPRequestHandler):
             if not user:
                 self._send_json({"error": "aucun compte trouvé"}, 404)
                 return
+            if not user.get("email"):
+                self._send_json({"error": "ce compte n'a pas d'email associé, réinitialisation impossible pour l'instant"}, 400)
+                return
+            code = f"{secrets.randbelow(1000000):06d}"
+            RESET_CODES[identifier] = {
+                "code": code,
+                "expires": time.time() + RESET_CODE_TTL,
+                "attempts": 0,
+            }
+            sent = send_verification_email(user["email"], code)
+            if not sent:
+                self._send_json({"error": "impossible d'envoyer l'email de vérification, réessaie plus tard"}, 500)
+                return
             masked = identifier[:2] + "•••" + identifier[-4:] if len(identifier) > 6 else "•••"
-            self._send_json({"found": True, "masked": masked})
+            self._send_json({"found": True, "masked": masked, "code_sent": True})
+            return
+
+        if parsed.path == "/api/account/verify-code":
+            identifier = (body.get("identifier") or "").strip().lower()
+            code = (body.get("code") or "").strip()
+            entry = RESET_CODES.get(identifier)
+            if not entry:
+                self._send_json({"error": "aucune demande en cours pour cet identifiant"}, 400)
+                return
+            if time.time() > entry["expires"]:
+                RESET_CODES.pop(identifier, None)
+                self._send_json({"error": "code expiré, refais une demande"}, 400)
+                return
+            if entry["attempts"] >= MAX_CODE_ATTEMPTS:
+                RESET_CODES.pop(identifier, None)
+                self._send_json({"error": "trop de tentatives, refais une demande"}, 429)
+                return
+            if not hmac.compare_digest(code, entry["code"]):
+                entry["attempts"] += 1
+                self._send_json({"error": "code incorrect"}, 401)
+                return
+            entry["verified"] = True
+            self._send_json({"ok": True})
             return
 
         if parsed.path == "/api/account/reset-password":
             identifier = (body.get("identifier") or "").strip().lower()
             new_password = body.get("new_password") or ""
+            entry = RESET_CODES.get(identifier)
+            if not entry or not entry.get("verified") or time.time() > entry["expires"]:
+                self._send_json({"error": "vérification requise avant de changer le mot de passe"}, 403)
+                return
             if len(new_password) < 6:
                 self._send_json({"error": "mot de passe trop court (6+ caractères)"}, 400)
                 return
@@ -293,6 +363,7 @@ class Handler(BaseHTTPRequestHandler):
                 user["salt"] = salt
                 user["password_hash"] = pwd_hash
                 save_users(users)
+            RESET_CODES.pop(identifier, None)
             self._send_json({"ok": True})
             return
 

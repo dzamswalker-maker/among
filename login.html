@@ -219,9 +219,19 @@
   </section>
 
   <!-- Étape reset password -->
-  <section class="step" data-step="reset">
-    <h1 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:8px;">Compte trouvé</h1>
+  <section class="step" data-step="code">
+    <h1 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:8px;">Vérification</h1>
     <div class="found-box" id="foundBox"></div>
+    <div class="sub">Un code à 6 chiffres a été envoyé par email. Il expire dans 10 minutes.</div>
+    <div class="field">
+      <label for="verifyCode">Code de vérification</label>
+      <input type="text" id="verifyCode" inputmode="numeric" maxlength="6" placeholder="123456">
+    </div>
+    <button class="primary-btn" id="verifyBtn">Vérifier le code</button>
+  </section>
+
+  <section class="step" data-step="reset">
+    <h1 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:8px;">Nouveau mot de passe</h1>
     <div class="sub">Choisis un nouveau mot de passe.</div>
     <div class="field">
       <label for="newPassword">Nouveau mot de passe</label>
@@ -324,10 +334,38 @@
         return;
       }
       foundIdentifier = identifier;
-      document.getElementById('foundBox').textContent = 'Compte associé à ' + data.masked;
+      document.getElementById('foundBox').textContent = 'Code envoyé au compte associé à ' + data.masked;
+      goStep('code');
+    }catch(e){
+      btn.disabled = false;
+      showError('Impossible de contacter le serveur.');
+    }
+  });
+
+  document.getElementById('verifyBtn').addEventListener('click', async () => {
+    clearError();
+    const code = document.getElementById('verifyCode').value.trim();
+    if(code.length !== 6){ showError('Le code doit contenir 6 chiffres.'); return; }
+    const btn = document.getElementById('verifyBtn');
+    btn.disabled = true;
+    btn.textContent = 'Vérification…';
+    try{
+      const res = await fetch('/api/account/verify-code', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({identifier: foundIdentifier, code})
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      btn.textContent = 'Vérifier le code';
+      if(!res.ok){
+        showError(data.error || 'Code incorrect.');
+        return;
+      }
       goStep('reset');
     }catch(e){
       btn.disabled = false;
+      btn.textContent = 'Vérifier le code';
       showError('Impossible de contacter le serveur.');
     }
   });

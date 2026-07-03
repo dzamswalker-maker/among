@@ -2,3 +2,6 @@ wall.json
 users.json
 sessions.json
 __pycache__/
+token.txt
+token_clean.txt
+remoteurl.txt
