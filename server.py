@@ -6,23 +6,13 @@ import json
 import os
 import re
 import secrets
-import smtplib
-import socket
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
-from email.mime.text import MIMEText
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-
-# Render (offre gratuite) ne supporte pas les connexions sortantes IPv6,
-# ce qui casse smtplib vers Gmail ("Network is unreachable"). On force IPv4
-# pour toutes les résolutions DNS, tout en gardant le nom d'hôte pour la
-# validation du certificat TLS.
-_orig_getaddrinfo = socket.getaddrinfo
-def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
-    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
-socket.getaddrinfo = _ipv4_getaddrinfo
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE, "wall.json")
@@ -40,26 +30,42 @@ RESET_CODES = {}  # identifier -> {"code": str, "expires": ts, "attempts": int}
 RESET_CODE_TTL = 600  # 10 minutes
 MAX_CODE_ATTEMPTS = 5
 
-GMAIL_USER = os.environ.get("GMAIL_USER", "")
-GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "")
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "")
+BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "Among")
 
 
 def send_verification_email(to_email, code):
-    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
-        print("[among] GMAIL_USER / GMAIL_APP_PASSWORD non configurés, email non envoyé")
+    if not BREVO_API_KEY or not BREVO_SENDER_EMAIL:
+        print("[among] BREVO_API_KEY / BREVO_SENDER_EMAIL non configurés, email non envoyé")
         return False
-    try:
-        msg = MIMEText(
+    payload = {
+        "sender": {"email": BREVO_SENDER_EMAIL, "name": BREVO_SENDER_NAME},
+        "to": [{"email": to_email}],
+        "subject": "Among — Code de vérification",
+        "textContent": (
             f"Ton code de vérification Among est : {code}\n\n"
             f"Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email."
-        )
-        msg["Subject"] = "Among — Code de vérification"
-        msg["From"] = GMAIL_USER
-        msg["To"] = to_email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-            server.sendmail(GMAIL_USER, [to_email], msg.as_string())
+        ),
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=data,
+        headers={
+            "accept": "application/json",
+            "api-key": BREVO_API_KEY,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp.read()
         return True
+    except urllib.error.HTTPError as e:
+        print("[among] échec envoi email (HTTPError):", e.code, e.read())
+        return False
     except Exception as e:
         print("[among] échec envoi email:", e)
         return False
