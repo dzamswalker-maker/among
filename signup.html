@@ -24,7 +24,7 @@
     -webkit-user-select:none;
     user-select:none;
   }
-  input, textarea{
+  input, textarea, select{
     -webkit-user-select:text;
     user-select:text;
   }
@@ -115,6 +115,33 @@
   }
   input:focus{border-color:var(--orange);}
   input::placeholder{color:var(--muted);}
+
+  /* Date de naissance : 3 menus déroulants */
+  .birthdate-row{
+    display:flex;
+    gap:8px;
+  }
+  .birthdate-row select{
+    flex:1;
+    min-width:0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:13px 8px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    outline:none;
+    appearance:none;
+    -webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%239c9086'/></svg>");
+    background-repeat:no-repeat;
+    background-position:right 10px center;
+  }
+  .birthdate-row select:focus{border-color:var(--orange);}
+  .birthdate-row select:invalid{color:var(--muted);}
+  .birthdate-row select option{background:var(--surface);color:var(--text);}
+
   .pw-wrap{position:relative;}
   .pw-wrap input{padding-right:44px;}
   .pw-toggle{
@@ -277,13 +304,35 @@
     <button class="primary-btn" data-next disabled id="genderNext">Suivant</button>
   </section>
 
-  <!-- Étape 3 : date de naissance -->
+  <!-- Étape 3 : date de naissance (3 menus déroulants) -->
   <section class="step" data-step="3" style="display:none;">
     <h1>Quelle est votre date de naissance ?</h1>
     <div class="sub">Vous pourrez la rendre privée par la suite.</div>
     <div class="field">
-      <label for="birthdate">Date de naissance</label>
-      <input type="date" id="birthdate" name="bday" autocomplete="bday">
+      <label for="bd-day">Date de naissance</label>
+      <div class="birthdate-row">
+        <select id="bd-day" required>
+          <option value="" disabled selected>Jour</option>
+        </select>
+        <select id="bd-month" required>
+          <option value="" disabled selected>Mois</option>
+          <option value="01">Janvier</option>
+          <option value="02">Février</option>
+          <option value="03">Mars</option>
+          <option value="04">Avril</option>
+          <option value="05">Mai</option>
+          <option value="06">Juin</option>
+          <option value="07">Juillet</option>
+          <option value="08">Août</option>
+          <option value="09">Septembre</option>
+          <option value="10">Octobre</option>
+          <option value="11">Novembre</option>
+          <option value="12">Décembre</option>
+        </select>
+        <select id="bd-year" required>
+          <option value="" disabled selected>Année</option>
+        </select>
+      </div>
     </div>
     <button class="primary-btn" data-next>Suivant</button>
   </section>
@@ -397,6 +446,32 @@
     });
   });
 
+  // --- Remplissage des menus déroulants Jour / Année ---
+  const daySelect = document.getElementById('bd-day');
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement('option');
+    opt.value = String(d).padStart(2, '0');
+    opt.textContent = d;
+    daySelect.appendChild(opt);
+  }
+
+  const yearSelect = document.getElementById('bd-year');
+  const currentYear = new Date().getFullYear();
+  for (let y = currentYear - 13; y >= 1930; y--) {
+    const opt = document.createElement('option');
+    opt.value = String(y);
+    opt.textContent = y;
+    yearSelect.appendChild(opt);
+  }
+
+  function getBirthdate(){
+    const d = document.getElementById('bd-day').value;
+    const m = document.getElementById('bd-month').value;
+    const y = document.getElementById('bd-year').value;
+    if(!d || !m || !y) return "";
+    return `${y}-${m}-${d}`;
+  }
+
   function validateStep(){
     if(current === 1){
       const fn = document.getElementById('firstName').value.trim();
@@ -407,8 +482,8 @@
       if(!gender){ showError('Sélectionne une option.'); return false; }
     }
     if(current === 3){
-      const bd = document.getElementById('birthdate').value;
-      if(!bd){ showError('Merci d’indiquer ta date de naissance.'); return false; }
+      const bd = getBirthdate();
+      if(!bd){ showError('Merci d’indiquer ta date de naissance complète (jour, mois, année).'); return false; }
     }
     if(current === 4){
       const id = document.getElementById('identifier').value.trim();
@@ -437,7 +512,7 @@
       first_name: document.getElementById('firstName').value.trim(),
       last_name: document.getElementById('lastName').value.trim(),
       gender: gender,
-      birthdate: document.getElementById('birthdate').value,
+      birthdate: getBirthdate(),
       identifier: document.getElementById('identifier').value.trim(),
       password: document.getElementById('password').value
     };
@@ -474,7 +549,7 @@
   // Empêche le menu contextuel (traduction Google) sur appui long hors champs texte
   document.addEventListener('contextmenu', (e) => {
     const tag = e.target.tagName;
-    if(tag !== 'INPUT' && tag !== 'TEXTAREA'){
+    if(tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT'){
       e.preventDefault();
     }
   });
