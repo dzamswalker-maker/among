@@ -24,7 +24,7 @@
     -webkit-user-select:none;
     user-select:none;
   }
-  input, textarea, select{
+  input, textarea{
     -webkit-user-select:text;
     user-select:text;
   }
@@ -100,7 +100,7 @@
     margin-bottom:6px;
     font-weight:600;
   }
-  input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date]{
+  input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], select{
     width:100%;
     background:var(--surface);
     border:1px solid var(--border);
@@ -113,35 +113,18 @@
     -webkit-user-select:text;
     user-select:text;
   }
-  input:focus{border-color:var(--orange);}
-  input::placeholder{color:var(--muted);}
-
-  /* Date de naissance : 3 menus déroulants */
-  .birthdate-row{
-    display:flex;
-    gap:8px;
-  }
-  .birthdate-row select{
-    flex:1;
-    min-width:0;
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:10px;
-    padding:13px 8px;
-    color:var(--text);
-    font-family:'Inter',sans-serif;
-    font-size:14.5px;
-    outline:none;
+  select{
     appearance:none;
     -webkit-appearance:none;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%239c9086'/></svg>");
+    background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c9086' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
     background-repeat:no-repeat;
-    background-position:right 10px center;
+    background-position:right 12px center;
+    background-size:16px;
+    padding-right:36px;
   }
-  .birthdate-row select:focus{border-color:var(--orange);}
-  .birthdate-row select:invalid{color:var(--muted);}
-  .birthdate-row select option{background:var(--surface);color:var(--text);}
-
+  select:focus{border-color:var(--orange);}
+  input:focus{border-color:var(--orange);}
+  input::placeholder{color:var(--muted);}
   .pw-wrap{position:relative;}
   .pw-wrap input{padding-right:44px;}
   .pw-toggle{
@@ -304,34 +287,22 @@
     <button class="primary-btn" data-next disabled id="genderNext">Suivant</button>
   </section>
 
-  <!-- Étape 3 : date de naissance (3 menus déroulants) -->
+  <!-- Étape 3 : date de naissance -->
   <section class="step" data-step="3" style="display:none;">
     <h1>Quelle est votre date de naissance ?</h1>
     <div class="sub">Vous pourrez la rendre privée par la suite.</div>
-    <div class="field">
-      <label for="bd-day">Date de naissance</label>
-      <div class="birthdate-row">
-        <select id="bd-day" required>
-          <option value="" disabled selected>Jour</option>
-        </select>
-        <select id="bd-month" required>
-          <option value="" disabled selected>Mois</option>
-          <option value="01">Janvier</option>
-          <option value="02">Février</option>
-          <option value="03">Mars</option>
-          <option value="04">Avril</option>
-          <option value="05">Mai</option>
-          <option value="06">Juin</option>
-          <option value="07">Juillet</option>
-          <option value="08">Août</option>
-          <option value="09">Septembre</option>
-          <option value="10">Octobre</option>
-          <option value="11">Novembre</option>
-          <option value="12">Décembre</option>
-        </select>
-        <select id="bd-year" required>
-          <option value="" disabled selected>Année</option>
-        </select>
+    <div class="field-row">
+      <div class="field" style="flex:0.8;">
+        <label for="bdDay">Jour</label>
+        <select id="bdDay"></select>
+      </div>
+      <div class="field" style="flex:1.3;">
+        <label for="bdMonth">Mois</label>
+        <select id="bdMonth"></select>
+      </div>
+      <div class="field" style="flex:1;">
+        <label for="bdYear">Année</label>
+        <select id="bdYear"></select>
       </div>
     </div>
     <button class="primary-btn" data-next>Suivant</button>
@@ -386,6 +357,27 @@
   const stepLabel = document.getElementById('stepLabel');
   const progress = document.getElementById('progress');
   const backBtn = document.getElementById('backBtn');
+
+  // Remplissage des listes jour / mois / année (année en premier, la plus récente en haut)
+  const MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+  const bdDay = document.getElementById('bdDay');
+  const bdMonth = document.getElementById('bdMonth');
+  const bdYear = document.getElementById('bdYear');
+
+  bdDay.innerHTML = '<option value="">Jour</option>' + Array.from({length:31}, (_, i) => {
+    const d = i + 1;
+    return `<option value="${d}">${d}</option>`;
+  }).join('');
+
+  bdMonth.innerHTML = '<option value="">Mois</option>' + MONTHS.map((m, i) =>
+    `<option value="${i+1}">${m}</option>`
+  ).join('');
+
+  const currentYear = new Date().getFullYear();
+  bdYear.innerHTML = '<option value="">Année</option>' + Array.from({length:100}, (_, i) => {
+    const y = currentYear - i;
+    return `<option value="${y}">${y}</option>`;
+  }).join('');
 
   for(let i=0;i<TOTAL_STEPS;i++){
     const seg = document.createElement('div');
@@ -446,32 +438,6 @@
     });
   });
 
-  // --- Remplissage des menus déroulants Jour / Année ---
-  const daySelect = document.getElementById('bd-day');
-  for (let d = 1; d <= 31; d++) {
-    const opt = document.createElement('option');
-    opt.value = String(d).padStart(2, '0');
-    opt.textContent = d;
-    daySelect.appendChild(opt);
-  }
-
-  const yearSelect = document.getElementById('bd-year');
-  const currentYear = new Date().getFullYear();
-  for (let y = currentYear - 13; y >= 1930; y--) {
-    const opt = document.createElement('option');
-    opt.value = String(y);
-    opt.textContent = y;
-    yearSelect.appendChild(opt);
-  }
-
-  function getBirthdate(){
-    const d = document.getElementById('bd-day').value;
-    const m = document.getElementById('bd-month').value;
-    const y = document.getElementById('bd-year').value;
-    if(!d || !m || !y) return "";
-    return `${y}-${m}-${d}`;
-  }
-
   function validateStep(){
     if(current === 1){
       const fn = document.getElementById('firstName').value.trim();
@@ -482,8 +448,10 @@
       if(!gender){ showError('Sélectionne une option.'); return false; }
     }
     if(current === 3){
-      const bd = getBirthdate();
-      if(!bd){ showError('Merci d’indiquer ta date de naissance complète (jour, mois, année).'); return false; }
+      if(!bdDay.value || !bdMonth.value || !bdYear.value){
+        showError('Merci de sélectionner ton jour, mois et année de naissance.');
+        return false;
+      }
     }
     if(current === 4){
       const id = document.getElementById('identifier').value.trim();
@@ -512,7 +480,7 @@
       first_name: document.getElementById('firstName').value.trim(),
       last_name: document.getElementById('lastName').value.trim(),
       gender: gender,
-      birthdate: getBirthdate(),
+      birthdate: `${bdYear.value}-${String(bdMonth.value).padStart(2,'0')}-${String(bdDay.value).padStart(2,'0')}`,
       identifier: document.getElementById('identifier').value.trim(),
       password: document.getElementById('password').value
     };
@@ -549,7 +517,7 @@
   // Empêche le menu contextuel (traduction Google) sur appui long hors champs texte
   document.addEventListener('contextmenu', (e) => {
     const tag = e.target.tagName;
-    if(tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT'){
+    if(tag !== 'INPUT' && tag !== 'TEXTAREA'){
       e.preventDefault();
     }
   });
