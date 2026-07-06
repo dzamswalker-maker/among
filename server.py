@@ -126,6 +126,11 @@ def public_user(u):
         "birthdate": u.get("birthdate", ""),
         "email": u.get("email", ""),
         "phone": u.get("phone", ""),
+        "bio": u.get("bio", ""),
+        "location": u.get("location", ""),
+        "hometown": u.get("hometown", ""),
+        "avatar_data": u.get("avatar_data", ""),
+        "cover_data": u.get("cover_data", ""),
     }
 
 
@@ -309,6 +314,51 @@ class Handler(BaseHTTPRequestHandler):
                     sessions.pop(token, None)
                     save_sessions(sessions)
             self._send_json({"ok": True})
+            return
+
+        if parsed.path == "/api/profile/update":
+            user = self._auth_user()
+            if not user:
+                self._send_json({"error": "unauthorized"}, 401)
+                return
+            with LOCK:
+                users = load_users()
+                for u in users["users"]:
+                    if u["id"] == user["id"]:
+                        u["bio"] = (body.get("bio") or "").strip()[:160]
+                        u["location"] = (body.get("location") or "").strip()[:80]
+                        u["hometown"] = (body.get("hometown") or "").strip()[:80]
+                        save_users(users)
+                        self._send_json({"user": public_user(u)})
+                        return
+            self._send_json({"error": "not found"}, 404)
+            return
+
+        if parsed.path == "/api/profile/photo":
+            user = self._auth_user()
+            if not user:
+                self._send_json({"error": "unauthorized"}, 401)
+                return
+            photo_type = body.get("type")
+            data = body.get("data") or ""
+            if photo_type not in ("avatar", "cover"):
+                self._send_json({"error": "type invalide"}, 400)
+                return
+            if not data.startswith("data:image/"):
+                self._send_json({"error": "image invalide"}, 400)
+                return
+            if len(data) > 900_000:
+                self._send_json({"error": "image trop volumineuse, choisis-en une plus petite"}, 413)
+                return
+            with LOCK:
+                users = load_users()
+                for u in users["users"]:
+                    if u["id"] == user["id"]:
+                        u[f"{photo_type}_data"] = data
+                        save_users(users)
+                        self._send_json({"user": public_user(u)})
+                        return
+            self._send_json({"error": "not found"}, 404)
             return
 
         if parsed.path == "/api/account/search":

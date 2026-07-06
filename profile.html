@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>Among — Profil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#2b2520;
+    --surface:#1c1813;
+    --surface-2:#352c23;
+    --border:#433a30;
+    --text:#f3ede4;
+    --muted:#9c9086;
+    --orange:#d97a45;
+    --orange-dim:#d97a4533;
+    --error:#e0685a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(43,37,32,0.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+    padding:14px 18px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .back-btn{
+    width:34px;height:34px;
+    border-radius:50%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .header-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;}
+
+  main{max-width:560px;margin:0 auto;padding-bottom:60px;}
+
+  .cover-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/8;
+    background:linear-gradient(135deg, var(--surface-2), var(--surface));
+    background-size:cover;
+    background-position:center;
+    overflow:visible;
+  }
+  .cover-edit-btn{
+    position:absolute;
+    right:12px;bottom:12px;
+    width:38px;height:38px;
+    border-radius:50%;
+    background:rgba(28,24,19,0.85);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .avatar-wrap{
+    position:absolute;
+    left:20px;
+    bottom:-42px;
+    width:96px;height:96px;
+  }
+  .avatar-img{
+    width:96px;height:96px;
+    border-radius:50%;
+    border:4px solid var(--bg);
+    background:var(--avatar-named,#5d8fa3);
+    background-size:cover;
+    background-position:center;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:32px;
+    color:#1c1813;
+  }
+  .avatar-edit-btn{
+    position:absolute;
+    right:-2px;bottom:-2px;
+    width:30px;height:30px;
+    border-radius:50%;
+    background:var(--orange);
+    border:2px solid var(--bg);
+    color:#1c1813;
+    font-size:13px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+
+  .profile-info{
+    padding:52px 20px 0;
+  }
+  .display-name{
+    font-family:'Playfair Display',serif;
+    font-size:24px;
+    font-weight:700;
+  }
+  .bio-text{
+    font-size:14px;
+    color:var(--muted);
+    margin-top:6px;
+    line-height:1.5;
+  }
+  .action-row{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+  .btn-primary, .btn-secondary{
+    flex:1;
+    padding:11px;
+    border-radius:20px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    text-align:center;
+    border:none;
+  }
+  .btn-primary{background:var(--orange);color:#1c1813;}
+  .btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border);}
+
+  .section{
+    margin:26px 20px 0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:16px;
+  }
+  .section-title{
+    font-family:'Playfair Display',serif;
+    font-size:16px;
+    font-weight:700;
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .edit-icon{
+    background:none;border:none;
+    color:var(--muted);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .info-row{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:9px 0;
+    font-size:14px;
+  }
+  .info-row .icon{
+    width:20px;text-align:center;
+    color:var(--orange);
+    flex-shrink:0;
+  }
+  .info-row .val{color:var(--text);}
+  .info-row .val.empty{color:var(--muted);font-style:italic;}
+
+  .edit-panel{display:none;margin-top:10px;}
+  .edit-panel.open{display:block;}
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;font-size:11.5px;color:var(--muted);
+    margin-bottom:5px;font-weight:600;
+  }
+  .field input, .field textarea{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    outline:none;
+    resize:none;
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--orange);}
+  .save-btn{
+    background:var(--orange);color:#1c1813;
+    border:none;padding:10px 16px;border-radius:16px;
+    font-weight:700;font-size:13px;cursor:pointer;
+  }
+
+  /* bottom sheet */
+  .sheet-overlay{
+    display:none;
+    position:fixed;inset:0;z-index:50;
+    background:rgba(0,0,0,0.55);
+  }
+  .sheet-overlay.open{display:block;}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;
+    background:var(--surface);
+    border-radius:18px 18px 0 0;
+    padding:8px 0 max(16px, env(safe-area-inset-bottom));
+    border:1px solid var(--border);
+    border-bottom:none;
+  }
+  .sheet-handle{
+    width:36px;height:4px;border-radius:3px;
+    background:var(--border);
+    margin:8px auto 6px;
+  }
+  .sheet-item{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 20px;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .sheet-item:active{background:var(--surface-2);}
+  .sheet-item .icon{width:22px;text-align:center;color:var(--orange);}
+
+  /* full screen viewer */
+  .viewer{
+    display:none;
+    position:fixed;inset:0;z-index:60;
+    background:#000;
+    align-items:center;justify-content:center;
+  }
+  .viewer.open{display:flex;}
+  .viewer img{max-width:100%;max-height:100%;object-fit:contain;}
+  .viewer-close{
+    position:absolute;top:18px;right:18px;
+    width:36px;height:36px;border-radius:50%;
+    background:rgba(255,255,255,0.15);
+    color:#fff;border:none;font-size:18px;cursor:pointer;
+  }
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--surface-2);border:1px solid var(--border);
+    color:var(--text);padding:10px 18px;border-radius:20px;
+    font-size:13px;z-index:70;display:none;
+  }
+  .toast.show{display:block;}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="back-btn" id="backBtn">‹</button>
+  <span class="header-title">Profil</span>
+</header>
+
+<main>
+  <div class="cover-wrap" id="coverWrap">
+    <button class="cover-edit-btn" id="coverEditBtn">📷</button>
+    <div class="avatar-wrap">
+      <div class="avatar-img" id="avatarImg"></div>
+      <button class="avatar-edit-btn" id="avatarEditBtn">📷</button>
+    </div>
+  </div>
+
+  <div class="profile-info">
+    <div class="display-name" id="displayName">—</div>
+    <div class="bio-text" id="bioText"></div>
+    <div class="action-row">
+      <button class="btn-primary" id="editProfileBtn">Modifier le profil</button>
+      <button class="btn-secondary" id="logoutBtn">Se déconnecter</button>
+    </div>
+
+    <div class="edit-panel" id="editPanel">
+      <div class="field">
+        <label for="bioInput">Bio</label>
+        <textarea id="bioInput" rows="2" maxlength="160" placeholder="Quelques mots sur toi…"></textarea>
+      </div>
+      <div class="field">
+        <label for="locationInput">Ville actuelle</label>
+        <input type="text" id="locationInput" placeholder="Ex : Nosy-Be">
+      </div>
+      <div class="field">
+        <label for="hometownInput">Ville d'origine</label>
+        <input type="text" id="hometownInput" placeholder="Ex : Fianarantsoa">
+      </div>
+      <button class="save-btn" id="saveProfileBtn">Enregistrer</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Informations personnelles</div>
+    <div class="info-row"><span class="icon">📍</span><span class="val" id="locationVal">—</span></div>
+    <div class="info-row"><span class="icon">🏠</span><span class="val" id="hometownVal">—</span></div>
+    <div class="info-row"><span class="icon">🎂</span><span class="val" id="birthdateVal">—</span></div>
+  </div>
+</main>
+
+<!-- sheet cover -->
+<div class="sheet-overlay" id="coverSheetOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-item" data-action="cover-view"><span class="icon">👁️</span>Voir la photo de couverture</div>
+    <div class="sheet-item" data-action="cover-take"><span class="icon">📷</span>Prendre une photo</div>
+    <div class="sheet-item" data-action="cover-import"><span class="icon">🖼️</span>Importer une photo</div>
+  </div>
+</div>
+
+<!-- sheet avatar -->
+<div class="sheet-overlay" id="avatarSheetOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-item" data-action="avatar-view"><span class="icon">👁️</span>Voir la photo de profil</div>
+    <div class="sheet-item" data-action="avatar-take"><span class="icon">📷</span>Prendre une photo</div>
+    <div class="sheet-item" data-action="avatar-import"><span class="icon">🖼️</span>Importer une photo</div>
+  </div>
+</div>
+
+<div class="viewer" id="viewer">
+  <button class="viewer-close" id="viewerClose">✕</button>
+  <img id="viewerImg" src="" alt="">
+</div>
+
+<input type="file" accept="image/*" capture="environment" id="coverCameraInput" style="display:none;">
+<input type="file" accept="image/*" id="coverGalleryInput" style="display:none;">
+<input type="file" accept="image/*" capture="user" id="avatarCameraInput" style="display:none;">
+<input type="file" accept="image/*" id="avatarGalleryInput" style="display:none;">
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const token = localStorage.getItem('among_token');
+  if(!token){ window.location.href = 'login.html'; }
+
+  let currentUser = null;
+  const MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function formatBirthdate(bd){
+    if(!bd) return "Non renseignée";
+    const [y, m, d] = bd.split('-').map(Number);
+    if(!y || !m || !d) return "Non renseignée";
+    return `${d} ${MONTHS[m-1]} ${y}`;
+  }
+
+  function applyUser(u){
+    currentUser = u;
+    document.getElementById('displayName').textContent = u.display_name;
+    document.getElementById('bioText').textContent = u.bio || "";
+    document.getElementById('bioInput').value = u.bio || "";
+    document.getElementById('locationInput').value = u.location || "";
+    document.getElementById('hometownInput').value = u.hometown || "";
+
+    const locVal = document.getElementById('locationVal');
+    locVal.textContent = u.location || "Ajouter ta ville";
+    locVal.classList.toggle('empty', !u.location);
+
+    const homeVal = document.getElementById('hometownVal');
+    homeVal.textContent = u.hometown || "Ajouter ta ville d'origine";
+    homeVal.classList.toggle('empty', !u.hometown);
+
+    document.getElementById('birthdateVal').textContent = formatBirthdate(u.birthdate);
+
+    const avatarEl = document.getElementById('avatarImg');
+    if(u.avatar_data){
+      avatarEl.style.backgroundImage = `url(${u.avatar_data})`;
+      avatarEl.textContent = '';
+    }else{
+      avatarEl.style.backgroundImage = 'none';
+      avatarEl.textContent = (u.first_name||'?').charAt(0).toUpperCase();
+    }
+
+    const coverEl = document.getElementById('coverWrap');
+    if(u.cover_data){
+      coverEl.style.backgroundImage = `url(${u.cover_data})`;
+    }else{
+      coverEl.style.backgroundImage = '';
+    }
+
+    localStorage.setItem('among_user', JSON.stringify(u));
+  }
+
+  async function loadProfile(){
+    try{
+      const res = await fetch('/api/me', { headers:{'Authorization':'Bearer '+token} });
+      if(!res.ok){
+        localStorage.removeItem('among_token');
+        window.location.href = 'login.html';
+        return;
+      }
+      const data = await res.json();
+      applyUser(data.user);
+    }catch(e){
+      showToast("Impossible de contacter le serveur.");
+    }
+  }
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    window.location.href = 'among.html';
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    try{ await fetch('/api/logout', {method:'POST', headers:{'Authorization':'Bearer '+token}}); }catch(e){}
+    localStorage.removeItem('among_token');
+    localStorage.removeItem('among_user');
+    window.location.href = 'login.html';
+  });
+
+  document.getElementById('editProfileBtn').addEventListener('click', () => {
+    document.getElementById('editPanel').classList.toggle('open');
+  });
+
+  document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('saveProfileBtn');
+    btn.disabled = true;
+    btn.textContent = 'Enregistrement…';
+    try{
+      const res = await fetch('/api/profile/update', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body: JSON.stringify({
+          bio: document.getElementById('bioInput').value,
+          location: document.getElementById('locationInput').value,
+          hometown: document.getElementById('hometownInput').value,
+        })
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer';
+      if(!res.ok){ showToast(data.error || 'Erreur.'); return; }
+      applyUser(data.user);
+      document.getElementById('editPanel').classList.remove('open');
+      showToast('Profil mis à jour.');
+    }catch(e){
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer';
+      showToast("Impossible de contacter le serveur.");
+    }
+  });
+
+  // --- Bottom sheets ---
+  function openSheet(id){ document.getElementById(id).classList.add('open'); }
+  function closeSheets(){
+    document.getElementById('coverSheetOverlay').classList.remove('open');
+    document.getElementById('avatarSheetOverlay').classList.remove('open');
+  }
+  document.getElementById('coverEditBtn').addEventListener('click', () => openSheet('coverSheetOverlay'));
+  document.getElementById('coverWrap').addEventListener('click', (e) => {
+    if(e.target.id === 'coverWrap') openSheet('coverSheetOverlay');
+  });
+  document.getElementById('avatarEditBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet('avatarSheetOverlay');
+  });
+  document.getElementById('coverSheetOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'coverSheetOverlay') closeSheets();
+  });
+  document.getElementById('avatarSheetOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'avatarSheetOverlay') closeSheets();
+  });
+
+  function openViewer(src){
+    document.getElementById('viewerImg').src = src;
+    document.getElementById('viewer').classList.add('open');
+  }
+  document.getElementById('viewerClose').addEventListener('click', () => {
+    document.getElementById('viewer').classList.remove('open');
+  });
+
+  document.querySelectorAll('.sheet-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const action = item.dataset.action;
+      closeSheets();
+      if(action === 'cover-view'){
+        if(currentUser.cover_data) openViewer(currentUser.cover_data);
+        else showToast("Aucune photo de couverture pour l'instant.");
+      }else if(action === 'cover-take'){
+        document.getElementById('coverCameraInput').click();
+      }else if(action === 'cover-import'){
+        document.getElementById('coverGalleryInput').click();
+      }else if(action === 'avatar-view'){
+        if(currentUser.avatar_data) openViewer(currentUser.avatar_data);
+        else showToast("Aucune photo de profil pour l'instant.");
+      }else if(action === 'avatar-take'){
+        document.getElementById('avatarCameraInput').click();
+      }else if(action === 'avatar-import'){
+        document.getElementById('avatarGalleryInput').click();
+      }
+    });
+  });
+
+  // --- Upload / redimensionnement ---
+  function resizeImage(file, maxDim){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if(width > height && width > maxDim){
+            height = Math.round(height * (maxDim/width));
+            width = maxDim;
+          }else if(height > maxDim){
+            width = Math.round(width * (maxDim/height));
+            height = maxDim;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadPhoto(type, file){
+    if(!file) return;
+    showToast('Envoi de la photo…');
+    try{
+      const dataUrl = await resizeImage(file, type === 'cover' ? 1200 : 500);
+      const res = await fetch('/api/profile/photo', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body: JSON.stringify({ type, data: dataUrl })
+      });
+      const data = await res.json();
+      if(!res.ok){ showToast(data.error || "Échec de l'envoi."); return; }
+      applyUser(data.user);
+      showToast('Photo mise à jour.');
+    }catch(e){
+      showToast("Impossible d'envoyer la photo.");
+    }
+  }
+
+  document.getElementById('coverCameraInput').addEventListener('change', (e) => uploadPhoto('cover', e.target.files[0]));
+  document.getElementById('coverGalleryInput').addEventListener('change', (e) => uploadPhoto('cover', e.target.files[0]));
+  document.getElementById('avatarCameraInput').addEventListener('change', (e) => uploadPhoto('avatar', e.target.files[0]));
+  document.getElementById('avatarGalleryInput').addEventListener('change', (e) => uploadPhoto('avatar', e.target.files[0]));
+
+  loadProfile();
+
+  document.addEventListener('contextmenu', (e) => {
+    const tag = e.target.tagName;
+    if(tag !== 'INPUT' && tag !== 'TEXTAREA'){ e.preventDefault(); }
+  });
+</script>
+</body>
+</html>
