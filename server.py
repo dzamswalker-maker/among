@@ -142,6 +142,13 @@ def find_user_by_identifier(users, identifier):
     return None
 
 
+def find_user_by_id(users, user_id):
+    for u in users["users"]:
+        if u["id"] == user_id:
+            return u
+    return None
+
+
 def rate_limited(ip):
     now = time.time()
     attempts = [t for t in LOGIN_ATTEMPTS.get(ip, []) if now - t < WINDOW_SECONDS]
@@ -186,10 +193,7 @@ class Handler(BaseHTTPRequestHandler):
             if not user_id:
                 return None
             users = load_users()
-            for u in users["users"]:
-                if u["id"] == user_id:
-                    return u
-        return None
+            return find_user_by_id(users, user_id)
 
     def _serve_static(self, path):
         if path == "/":
@@ -227,10 +231,18 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/posts":
+            user = self._auth_user()
+            viewer_id = user["id"] if user else None
             with LOCK:
                 data = load_json(DATA_FILE, {"posts": []})
             posts = sorted(data["posts"], key=lambda p: p["ts"], reverse=True)
-            self._send_json({"posts": posts})
+            out = []
+            for p in posts:
+                p = dict(p)
+                reactor_map = p.pop("reactor_map", {})
+                p["my_reaction"] = reactor_map.get(viewer_id) if viewer_id else None
+                out.append(p)
+            self._send_json({"posts": out})
             return
 
         self._serve_static(parsed.path)
@@ -323,15 +335,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with LOCK:
                 users = load_users()
-                for u in users["users"]:
-                    if u["id"] == user["id"]:
-                        u["bio"] = (body.get("bio") or "").strip()[:160]
-                        u["location"] = (body.get("location") or "").strip()[:80]
-                        u["hometown"] = (body.get("hometown") or "").strip()[:80]
-                        save_users(users)
-                        self._send_json({"user": public_user(u)})
-                        return
-            self._send_json({"error": "not found"}, 404)
+                u = find_user_by_id(users, user["id"])
+                if not u:
+                    self._send_json({"error": "not found"}, 404)
+                    return
+                u["bio"] = (body.get("bio") or "").strip()[:160]
+                u["location"] = (body.get("location") or "").strip()[:80]
+                u["hometown"] = (body.get("hometown") or "").strip()[:80]
+                save_users(users)
+                self._send_json({"user": public_user(u)})
             return
 
         if parsed.path == "/api/profile/photo":
@@ -352,13 +364,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with LOCK:
                 users = load_users()
-                for u in users["users"]:
-                    if u["id"] == user["id"]:
-                        u[f"{photo_type}_data"] = data
-                        save_users(users)
-                        self._send_json({"user": public_user(u)})
-                        return
-            self._send_json({"error": "not found"}, 404)
+                u = find_user_by_id(users, user["id"])
+                if not u:
+                    self._send_json({"error": "not found"}, 404)
+                    return
+                u[f"{photo_type}_data"] = data
+                save_users(users)
+                self._send_json({"user": public_user(u)})
             return
 
         if parsed.path == "/api/account/search":
@@ -433,9 +445,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"ok": True})
             return
 
-        # ----- posts (mur), inchangé -----
+        # ----- posts (mur) -----
         m = re.match(r"^/api/posts/([^/]+)/react$", parsed.path)
         if m:
+            user = self._auth_user()
+            if not user:
+                self._send_json({"error": "unauthorized"}, 401)
+                return
             post_id = m.group(1)
             emoji = body.get("emoji", "❤️")
             if emoji not in REACTION_EMOJIS:
@@ -445,9 +461,22 @@ class Handler(BaseHTTPRequestHandler):
                 for p in data["posts"]:
                     if p["id"] == post_id:
                         p.setdefault("reactions", {})
-                        p["reactions"][emoji] = p["reactions"].get(emoji, 0) + 1
+                        p.setdefault("reactor_map", {})
+                        prev = p["reactor_map"].get(user["id"])
+                        if prev == emoji:
+                            # même réaction -> on l'annule
+                            p["reactions"][emoji] = max(0, p["reactions"].get(emoji, 0) - 1)
+                            del p["reactor_map"][user["id"]]
+                        else:
+                            if prev:
+                                p["reactions"][prev] = max(0, p["reactions"].get(prev, 0) - 1)
+                            p["reactions"][emoji] = p["reactions"].get(emoji, 0) + 1
+                            p["reactor_map"][user["id"]] = emoji
                         save_json(DATA_FILE, data)
-                        self._send_json(p)
+                        out = dict(p)
+                        out["my_reaction"] = p["reactor_map"].get(user["id"])
+                        out.pop("reactor_map", None)
+                        self._send_json(out)
                         return
             self._send_json({"error": "not found"}, 404)
             return
@@ -459,12 +488,22 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 self._send_json({"error": "empty"}, 400)
                 return
+            anon = bool(body.get("anon"))
+            owner_id = body.get("owner_id", "")
+            author_avatar = ""
+            if not anon and owner_id:
+                with LOCK:
+                    users = load_users()
+                    au = find_user_by_id(users, owner_id)
+                    if au:
+                        author_avatar = au.get("avatar_data", "")
             reply = {
                 "id": uuid.uuid4().hex[:10],
                 "text": text,
                 "author": body.get("author") or "Anonyme",
-                "anon": bool(body.get("anon")),
-                "owner_id": body.get("owner_id", ""),
+                "anon": anon,
+                "owner_id": owner_id,
+                "author_avatar": author_avatar,
                 "ts": int(time.time() * 1000),
             }
             with LOCK:
@@ -483,21 +522,35 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 self._send_json({"error": "empty"}, 400)
                 return
+            anon = bool(body.get("anon"))
+            owner_id = body.get("owner_id", "")
+            author_avatar = ""
+            if not anon and owner_id:
+                with LOCK:
+                    users = load_users()
+                    au = find_user_by_id(users, owner_id)
+                    if au:
+                        author_avatar = au.get("avatar_data", "")
             post = {
                 "id": uuid.uuid4().hex[:10],
                 "text": text,
                 "author": body.get("author") or "Anonyme",
-                "anon": bool(body.get("anon")),
-                "owner_id": body.get("owner_id", ""),
+                "anon": anon,
+                "owner_id": owner_id,
+                "author_avatar": author_avatar,
                 "ts": int(time.time() * 1000),
                 "reactions": {},
+                "reactor_map": {},
                 "replies": [],
             }
             with LOCK:
                 data = load_json(DATA_FILE, {"posts": []})
                 data["posts"].append(post)
                 save_json(DATA_FILE, data)
-            self._send_json(post, 201)
+            out = dict(post)
+            out["my_reaction"] = None
+            out.pop("reactor_map", None)
+            self._send_json(out, 201)
             return
 
         self._send_json({"error": "not found"}, 404)

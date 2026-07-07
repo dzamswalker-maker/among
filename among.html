@@ -266,6 +266,7 @@
     display:flex;align-items:center;gap:4px;
   }
   .react-btn:active{transform:scale(0.95);}
+  .react-btn.active{background:var(--orange-dim);border-color:var(--orange);}
   .react-count{color:var(--muted);font-variant-numeric:tabular-nums;}
   .reply-toggle, .post-del{
     background:none;border:none;
@@ -337,9 +338,27 @@
     margin-bottom:6px;
   }
   ::selection{background:var(--orange-dim);color:var(--text);}
+
+  .top-loader{
+    position:fixed;top:0;left:0;right:0;
+    height:3px;
+    z-index:100;
+    background:transparent;
+    pointer-events:none;
+  }
+  .top-loader-bar{
+    height:100%;
+    width:0%;
+    background:var(--orange);
+    box-shadow:0 0 8px var(--orange);
+    transition:width 0.25s ease, opacity 0.3s ease;
+    opacity:0;
+  }
+  .top-loader-bar.active{opacity:1;}
 </style>
 </head>
 <body>
+<div class="top-loader"><div class="top-loader-bar" id="topLoaderBar"></div></div>
 
 <header>
   <div>
@@ -377,6 +396,24 @@
 <script>
   const API = '/api/posts';
   const REACTIONS = ["❤️","👍","😂","😮","😢"];
+
+  const topLoaderBar = document.getElementById('topLoaderBar');
+  let loaderActive = 0;
+  function showLoader(){
+    loaderActive++;
+    topLoaderBar.classList.add('active');
+    topLoaderBar.style.width = '70%';
+  }
+  function hideLoader(){
+    loaderActive = Math.max(0, loaderActive - 1);
+    if(loaderActive === 0){
+      topLoaderBar.style.width = '100%';
+      setTimeout(() => {
+        topLoaderBar.classList.remove('active');
+        setTimeout(() => { topLoaderBar.style.width = '0%'; }, 300);
+      }, 200);
+    }
+  }
 
   const authToken = localStorage.getItem('among_token');
   if(!authToken){
@@ -441,10 +478,15 @@
     return Math.floor(diff/86400) + " j";
   }
 
-  async function api(path, opts){
-    const res = await fetch(path, opts);
-    if(!res.ok) throw new Error('api error ' + res.status);
-    return res.json();
+  async function api(path, opts, silent){
+    if(!silent) showLoader();
+    try{
+      const res = await fetch(path, opts);
+      if(!res.ok) throw new Error('api error ' + res.status);
+      return await res.json();
+    }finally{
+      if(!silent) hideLoader();
+    }
   }
 
   function isUserTyping(){
@@ -457,14 +499,14 @@
 
   let lastPostsSignature = "";
 
-  async function fetchPosts(){
-    if(isUserTyping()) return; // ne pas interrompre une saisie en cours
+  async function fetchPosts(force){
+    if(!force && isUserTyping()) return; // ne pas interrompre une saisie en cours
     try{
-      const data = await api(API);
+      const data = await api(API, { headers:{'Authorization':'Bearer '+authToken} }, true);
       const posts = data.posts || [];
-      const signature = JSON.stringify(posts.map(p => [p.id, p.ts, p.reactions, (p.replies||[]).length]));
+      const signature = JSON.stringify(posts.map(p => [p.id, p.ts, p.reactions, p.my_reaction, (p.replies||[]).length]));
       statusDot.classList.remove('off');
-      if(signature !== lastPostsSignature){
+      if(force || signature !== lastPostsSignature){
         lastPostsSignature = signature;
         cachedPosts = posts;
         const scrollY = window.scrollY;
@@ -487,15 +529,22 @@
     const r = post.reactions || {};
     return REACTIONS.map(e => {
       const c = r[e] || 0;
-      return `<button class="react-btn" data-id="${post.id}" data-emoji="${e}">${e}${c ? `<span class="react-count">${c}</span>` : ''}</button>`;
+      const active = post.my_reaction === e;
+      return `<button class="react-btn${active ? ' active' : ''}" data-id="${post.id}" data-emoji="${e}">${e}${c ? `<span class="react-count">${c}</span>` : ''}</button>`;
     }).join('');
+  }
+
+  function avatarStyle(avatarData, fallbackVar){
+    return avatarData
+      ? `background-image:url(${avatarData});background-size:cover;background-position:center;`
+      : `background:var(${fallbackVar});`;
   }
 
   function repliesBlock(post){
     const replies = post.replies || [];
     const list = replies.map(r => `
       <div class="reply">
-        <div class="avatar sm" style="background:${r.anon ? 'var(--avatar-anon)' : 'var(--avatar-named)'}">${escapeHtml(r.author.charAt(0).toUpperCase())}</div>
+        <div class="avatar sm" style="${avatarStyle(r.anon ? '' : r.author_avatar, r.anon ? '--avatar-anon' : '--avatar-named')}">${r.anon || !r.author_avatar ? escapeHtml(r.author.charAt(0).toUpperCase()) : ''}</div>
         <div class="reply-body">
           <span class="reply-author" style="color:${r.anon ? 'var(--orange)' : 'var(--text)'}">${escapeHtml(r.author)}</span>
           <span class="reply-time" data-ts="${r.ts}">${timeAgo(r.ts)}</span>
@@ -521,7 +570,7 @@
     wall.innerHTML = posts.map(p => `
       <div class="post ${p.anon ? 'anon' : 'pub'}" data-id="${p.id}">
         <div class="post-head">
-          <div class="avatar">${escapeHtml(p.author.charAt(0).toUpperCase())}</div>
+          <div class="avatar" style="${avatarStyle(p.anon ? '' : p.author_avatar, p.anon ? '--avatar-anon' : '--avatar-named')}">${p.anon || !p.author_avatar ? escapeHtml(p.author.charAt(0).toUpperCase()) : ''}</div>
           <span class="post-author">${escapeHtml(p.author)}</span>
           <span class="post-time" data-ts="${p.ts}">${timeAgo(p.ts)}</span>
         </div>
@@ -543,14 +592,16 @@
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
         const emoji = btn.getAttribute('data-emoji');
+        showLoader();
         try{
           await api(`${API}/${id}/react`, {
             method:'POST',
-            headers:{'Content-Type':'application/json'},
+            headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},
             body: JSON.stringify({emoji})
           });
-          fetchPosts();
+          await fetchPosts(true);
         }catch(e){}
+        hideLoader();
       });
     });
 
@@ -567,6 +618,7 @@
         const inp = document.getElementById(`replyinput-${id}`);
         const text = inp.value.trim();
         if(!text) return;
+        showLoader();
         try{
           await api(`${API}/${id}/reply`, {
             method:'POST',
@@ -574,18 +626,21 @@
             body: JSON.stringify({text, author: isAnon ? "Anonyme" : username, anon: isAnon, owner_id: ownerId})
           });
           inp.value = '';
-          fetchPosts();
+          await fetchPosts(true);
         }catch(e){}
+        hideLoader();
       });
     });
 
     wall.querySelectorAll('.post-del').forEach(btn => {
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
+        showLoader();
         try{
           await api(`${API}/${id}?owner_id=${encodeURIComponent(ownerId)}`, {method:'DELETE'});
-          fetchPosts();
+          await fetchPosts(true);
         }catch(e){}
+        hideLoader();
       });
     });
   }
@@ -615,6 +670,7 @@
     const text = input.value.trim();
     if(!text) return;
     postBtn.disabled = true;
+    showLoader();
     try{
       await api(API, {
         method:'POST',
@@ -628,10 +684,11 @@
       });
       input.value = "";
       charCount.textContent = "0";
-      fetchPosts();
+      await fetchPosts(true);
     }catch(e){
       postBtn.disabled = false;
     }
+    hideLoader();
   }
 
   postBtn.addEventListener('click', submitPost);
