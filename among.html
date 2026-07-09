@@ -421,7 +421,7 @@
 
 <header>
   <div style="display:flex;align-items:center;gap:12px;">
-    <button class="hamburger-btn" id="hamburgerBtn">☰</button>
+    <button class="profile-btn" id="profileBtn"></button>
     <div>
       <div class="logo"><span class="a">A</span><span class="mong">mong</span></div>
       <div class="tagline">le mur qu'on partage</div>
@@ -429,7 +429,7 @@
   </div>
   <div style="display:flex;align-items:center;gap:12px;">
     <div class="count"><span class="status-dot" id="statusDot"></span><span id="count">0 messages</span></div>
-    <button class="profile-btn" id="profileBtn"></button>
+    <button class="hamburger-btn" id="hamburgerBtn">☰</button>
   </div>
 </header>
 
@@ -477,6 +477,14 @@
 <script>
   const API = '/api/posts';
   const REACTIONS = ["❤️","👍","😂","😮","😢"];
+
+  const REACTION_ICONS = {
+    "❤️": '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 21s-7.4-4.6-10-9.3C.4 8.7 2 5 5.6 5c2 0 3.4 1.1 4.4 2.6C11 6.1 12.4 5 14.4 5 18 5 19.6 8.7 18 11.7 15.4 16.4 12 21 12 21z"/></svg>',
+    "👍": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H3v-9h4zm4-1V6a2 2 0 0 1 2-2c.5 0 1 .2 1.4.6L15 6l-1 5h5a2 2 0 0 1 2 2l-1.4 6a2 2 0 0 1-2 1.4H9a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h2z"/></svg>',
+    "😂": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M8 10c.4-.9 1.1-.9 1.5 0M14.5 10c.4-.9 1.1-.9 1.5 0" stroke-linecap="round"/><path d="M7.5 13.5c1 2.1 2.9 3.3 4.5 3.3s3.5-1.2 4.5-3.3" stroke-linecap="round"/></svg>',
+    "😮": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="2"/></svg>',
+    "😢": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.5 16c1-1.4 2.9-1.4 3.5-1.4s2.5 0 3.5 1.4" stroke-linecap="round"/></svg>',
+  };
 
   const topLoaderBar = document.getElementById('topLoaderBar');
   let loaderActive = 0;
@@ -653,7 +661,7 @@
     return REACTIONS.map(e => {
       const c = r[e] || 0;
       const active = post.my_reaction === e;
-      return `<button class="react-btn${active ? ' active' : ''}" data-id="${post.id}" data-emoji="${e}">${e}${c ? `<span class="react-count">${c}</span>` : ''}</button>`;
+      return `<button class="react-btn${active ? ' active' : ''}" data-id="${post.id}" data-emoji="${e}">${REACTION_ICONS[e]}${c ? `<span class="react-count">${c}</span>` : ''}</button>`;
     }).join('');
   }
 
