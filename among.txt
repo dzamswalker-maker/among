@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Among — le mur qu'on partage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#2b2520;
+    --surface:#1c1813;
+    --surface-2:#352c23;
+    --border:#433a30;
+    --text:#f3ede4;
+    --muted:#9c9086;
+    --orange:#d97a45;
+    --orange-dim:#d97a4533;
+    --avatar-named:#5d8fa3;
+    --avatar-anon:#d9974a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      radial-gradient(circle at 20% 10%, #d97a4510, transparent 40%),
+      radial-gradient(circle at 80% 90%, #ffffff05, transparent 40%);
+    pointer-events:none;
+    z-index:0;
+  }
+  header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(43,37,32,0.9);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+    padding:18px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .logo{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:-0.5px;
+  }
+  .logo span.a{color:#fff;}
+  .logo span.mong{color:var(--orange);font-style:italic;}
+  .tagline{
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.3px;
+    margin-top:2px;
+    font-style:italic;
+  }
+  .count{
+    font-size:12px;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .status-dot{
+    display:inline-block;
+    width:7px;height:7px;
+    border-radius:50%;
+    background:#6ba85d;
+    margin-right:5px;
+  }
+  .status-dot.off{background:#c0594a;}
+  .profile-btn{
+    width:36px;height:36px;
+    border-radius:50%;
+    background:var(--avatar-named);
+    background-size:cover;
+    background-position:center;
+    border:none;
+    display:flex;align-items:center;justify-content:center;
+    color:#1c1813;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  main{
+    max-width:560px;
+    margin:0 auto;
+    padding:24px 16px 80px;
+    position:relative;
+    z-index:1;
+  }
+  .composer{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+  textarea{
+    width:100%;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    resize:none;
+    min-height:64px;
+  }
+  textarea::placeholder{color:var(--muted);}
+  .char-count{
+    font-size:11px;
+    color:var(--muted);
+    text-align:right;
+    margin-top:4px;
+  }
+  .composer-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top:6px;
+    padding-top:10px;
+    border-top:1px solid var(--border);
+  }
+  .toggle-wrap{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .toggle{
+    width:38px;height:22px;
+    border-radius:20px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    position:relative;
+    transition:background 0.2s;
+  }
+  .toggle::after{
+    content:"";
+    position:absolute;
+    top:2px;left:2px;
+    width:16px;height:16px;
+    border-radius:50%;
+    background:var(--muted);
+    transition:transform 0.2s, background 0.2s;
+  }
+  .toggle.on{background:var(--orange-dim);border-color:var(--orange);}
+  .toggle.on::after{transform:translateX(16px);background:var(--orange);}
+  .toggle-label{font-size:13px;color:var(--muted);}
+  .toggle-label.active{color:var(--text);}
+  button.post-btn{
+    background:var(--orange);
+    color:#1c1813;
+    border:none;
+    padding:9px 18px;
+    border-radius:20px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    transition:opacity 0.15s, transform 0.1s;
+  }
+  button.post-btn:disabled{opacity:0.3;cursor:default;}
+  button.post-btn:not(:disabled):active{transform:scale(0.96);}
+
+  .filters{
+    display:flex;
+    gap:6px;
+    margin-bottom:18px;
+  }
+  .filter-btn{
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--muted);
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .filter-btn.active{
+    background:var(--orange-dim);
+    border-color:var(--orange);
+    color:var(--text);
+  }
+
+  .wall{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .post{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px 16px;
+    animation:rise 0.3s ease;
+  }
+  @keyframes rise{
+    from{opacity:0;transform:translateY(6px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .post-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .avatar{
+    width:34px;height:34px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    color:#1c1813;
+    flex-shrink:0;
+  }
+  .avatar.sm{width:26px;height:26px;font-size:11px;}
+  .post.pub .avatar{background:var(--avatar-named);}
+  .post.anon .avatar{background:var(--avatar-anon);}
+  .post-author{
+    font-size:14px;
+    font-weight:700;
+    color:var(--text);
+  }
+  .post-time{
+    font-size:11px;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+    margin-left:auto;
+    min-width:38px;
+    text-align:right;
+    flex-shrink:0;
+  }
+  .post-body{
+    font-size:14.5px;
+    line-height:1.55;
+    color:var(--text);
+    white-space:pre-wrap;
+    word-break:break-word;
+    margin-bottom:10px;
+  }
+  .post-actions{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .react-btn{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:12.5px;
+    padding:4px 9px;
+    border-radius:14px;
+    cursor:pointer;
+    display:flex;align-items:center;gap:4px;
+  }
+  .react-btn:active{transform:scale(0.95);}
+  .react-btn.active{background:var(--orange-dim);border-color:var(--orange);}
+  .react-count{color:var(--muted);font-variant-numeric:tabular-nums;}
+  .reply-toggle, .post-del{
+    background:none;border:none;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    padding:4px 6px;
+  }
+  .reply-toggle:hover, .post-del:hover{color:var(--orange);}
+
+  .replies{
+    margin-top:10px;
+    padding-left:14px;
+    border-left:2px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .reply{
+    display:flex;
+    gap:8px;
+  }
+  .reply-body{flex:1;}
+  .reply-author{font-size:12.5px;font-weight:700;}
+  .reply-text{font-size:13px;line-height:1.45;color:var(--text);margin-top:2px;white-space:pre-wrap;word-break:break-word;}
+  .reply-time{font-size:10.5px;color:var(--muted);margin-left:6px;}
+
+  .reply-form{
+    display:none;
+    margin-top:10px;
+    gap:8px;
+  }
+  .reply-form.open{display:flex;}
+  .reply-input{
+    flex:1;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:8px 10px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    outline:none;
+  }
+  .reply-send{
+    background:var(--orange);
+    border:none;
+    color:#1c1813;
+    font-weight:700;
+    font-size:12px;
+    border-radius:10px;
+    padding:0 14px;
+    cursor:pointer;
+  }
+
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:13.5px;
+    padding:60px 20px;
+    line-height:1.6;
+  }
+  .empty .big{
+    font-family:'Playfair Display',serif;
+    font-size:19px;
+    color:var(--text);
+    display:block;
+    margin-bottom:6px;
+  }
+  ::selection{background:var(--orange-dim);color:var(--text);}
+
+  .top-loader{
+    position:fixed;top:0;left:0;right:0;
+    height:3px;
+    z-index:100;
+    background:transparent;
+    pointer-events:none;
+  }
+  .top-loader-bar{
+    height:100%;
+    width:0%;
+    background:var(--orange);
+    box-shadow:0 0 8px var(--orange);
+    transition:width 0.25s ease, opacity 0.3s ease;
+    opacity:0;
+  }
+  .top-loader-bar.active{opacity:1;}
+
+  .hamburger-btn{
+    width:36px;height:36px;
+    border-radius:50%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+
+  .sheet-overlay{
+    display:none;
+    position:fixed;inset:0;z-index:90;
+    background:rgba(0,0,0,0.55);
+  }
+  .sheet-overlay.open{display:block;}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;
+    background:var(--surface);
+    border-radius:18px 18px 0 0;
+    padding:8px 0 max(16px, env(safe-area-inset-bottom));
+    border:1px solid var(--border);
+    border-bottom:none;
+  }
+  .sheet-handle{
+    width:36px;height:4px;border-radius:3px;
+    background:var(--border);
+    margin:8px auto 6px;
+  }
+  .menu-profile-card{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 20px;
+    cursor:pointer;
+  }
+  .menu-profile-card .avatar{width:44px;height:44px;font-size:16px;}
+  .menu-profile-name{font-weight:700;font-size:15px;}
+  .menu-profile-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .sheet-divider{border-top:1px solid var(--border);margin:4px 0;}
+  .sheet-item{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 20px;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .sheet-item:active{background:var(--surface-2);}
+  .sheet-item .icon{width:22px;text-align:center;color:var(--orange);}
+  .sheet-item.disabled{color:var(--muted);}
+  .sheet-item.disabled .icon{color:var(--muted);}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--surface-2);border:1px solid var(--border);
+    color:var(--text);padding:10px 18px;border-radius:20px;
+    font-size:13px;z-index:110;display:none;
+  }
+  .toast.show{display:block;}
+</style>
+</head>
+<body>
+<div class="top-loader"><div class="top-loader-bar" id="topLoaderBar"></div></div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="hamburger-btn" id="hamburgerBtn">☰</button>
+    <div>
+      <div class="logo"><span class="a">A</span><span class="mong">mong</span></div>
+      <div class="tagline">le mur qu'on partage</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="count"><span class="status-dot" id="statusDot"></span><span id="count">0 messages</span></div>
+    <button class="profile-btn" id="profileBtn"></button>
+  </div>
+</header>
+
+<div class="sheet-overlay" id="menuSheetOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="menu-profile-card" id="menuProfileCard">
+      <div class="avatar" id="menuAvatar"></div>
+      <div>
+        <div class="menu-profile-name" id="menuDisplayName">—</div>
+        <div class="menu-profile-sub">Voir votre profil</div>
+      </div>
+    </div>
+    <div class="sheet-divider"></div>
+    <div class="sheet-item disabled" data-action="settings"><span class="icon">⚙️</span>Paramètres (bientôt)</div>
+    <div class="sheet-item disabled" data-action="help"><span class="icon">❓</span>Aide (bientôt)</div>
+    <div class="sheet-item" data-action="logout"><span class="icon">🚪</span>Se déconnecter</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<main>
+  <div class="composer">
+    <textarea id="input" placeholder="A quoi tu penses ?" maxlength="500"></textarea>
+    <div class="char-count"><span id="charCount">0</span>/500</div>
+    <div class="composer-foot">
+      <div class="toggle-wrap" id="toggleWrap">
+        <div class="toggle" id="toggle"></div>
+        <span class="toggle-label" id="toggleLabel">Publier sous ton nom</span>
+      </div>
+      <button class="post-btn" id="postBtn" disabled>Publier</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">Tous</button>
+    <button class="filter-btn" data-filter="pub">Public</button>
+    <button class="filter-btn" data-filter="anon">Anonyme</button>
+  </div>
+
+  <div class="wall" id="wall"></div>
+</main>
+
+<script>
+  const API = '/api/posts';
+  const REACTIONS = ["❤️","👍","😂","😮","😢"];
+
+  const topLoaderBar = document.getElementById('topLoaderBar');
+  let loaderActive = 0;
+  function showLoader(){
+    loaderActive++;
+    topLoaderBar.classList.add('active');
+    topLoaderBar.style.width = '70%';
+  }
+  function hideLoader(){
+    loaderActive = Math.max(0, loaderActive - 1);
+    if(loaderActive === 0){
+      topLoaderBar.style.width = '100%';
+      setTimeout(() => {
+        topLoaderBar.classList.remove('active');
+        setTimeout(() => { topLoaderBar.style.width = '0%'; }, 300);
+      }, 200);
+    }
+  }
+
+  const authToken = localStorage.getItem('among_token');
+  if(!authToken){
+    window.location.href = 'login.html';
+  }
+
+  let isAnon = false;
+  let currentFilter = "all";
+  let cachedPosts = [];
+  let username = "";
+  let ownerId = "";
+
+  const input = document.getElementById('input');
+  const postBtn = document.getElementById('postBtn');
+  const toggleWrap = document.getElementById('toggleWrap');
+  const toggle = document.getElementById('toggle');
+  const toggleLabel = document.getElementById('toggleLabel');
+  const wall = document.getElementById('wall');
+  const countEl = document.getElementById('count');
+  const charCount = document.getElementById('charCount');
+  const statusDot = document.getElementById('statusDot');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const profileBtn = document.getElementById('profileBtn');
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const menuSheetOverlay = document.getElementById('menuSheetOverlay');
+  const menuAvatar = document.getElementById('menuAvatar');
+  const menuDisplayName = document.getElementById('menuDisplayName');
+  const menuProfileCard = document.getElementById('menuProfileCard');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  profileBtn.addEventListener('click', () => { window.location.href = 'profile.html'; });
+
+  hamburgerBtn.addEventListener('click', () => { menuSheetOverlay.classList.add('open'); });
+  menuSheetOverlay.addEventListener('click', (e) => {
+    if(e.target.id === 'menuSheetOverlay') menuSheetOverlay.classList.remove('open');
+  });
+  menuProfileCard.addEventListener('click', () => { window.location.href = 'profile.html'; });
+
+  document.querySelectorAll('#menuSheetOverlay .sheet-item').forEach(item => {
+    item.addEventListener('click', async () => {
+      const action = item.dataset.action;
+      menuSheetOverlay.classList.remove('open');
+      if(action === 'settings' || action === 'help'){
+        showToast('Bientôt disponible.');
+      }else if(action === 'logout'){
+        try{ await fetch('/api/logout', {method:'POST', headers:{'Authorization':'Bearer '+authToken}}); }catch(e){}
+        localStorage.removeItem('among_token');
+        localStorage.removeItem('among_user');
+        window.location.href = 'login.html';
+      }
+    });
+  });
+
+  async function loadCurrentUser(){
+    try{
+      const res = await fetch('/api/me', { headers:{'Authorization':'Bearer '+authToken} });
+      if(!res.ok){
+        localStorage.removeItem('among_token');
+        window.location.href = 'login.html';
+        return;
+      }
+      const data = await res.json();
+      username = data.user.display_name;
+      ownerId = data.user.id;
+      localStorage.setItem('among_user', JSON.stringify(data.user));
+      const initial = (data.user.first_name || '?').charAt(0).toUpperCase();
+      if(data.user.avatar_data){
+        profileBtn.style.backgroundImage = `url(${data.user.avatar_data})`;
+        profileBtn.textContent = '';
+        menuAvatar.style.backgroundImage = `url(${data.user.avatar_data})`;
+        menuAvatar.style.backgroundSize = 'cover';
+        menuAvatar.style.backgroundPosition = 'center';
+        menuAvatar.textContent = '';
+      }else{
+        profileBtn.style.backgroundImage = 'none';
+        profileBtn.textContent = initial;
+        menuAvatar.style.backgroundImage = 'none';
+        menuAvatar.style.background = 'var(--avatar-named)';
+        menuAvatar.textContent = initial;
+      }
+      menuDisplayName.textContent = data.user.display_name;
+    }catch(e){
+      // pas bloquant pour l'affichage du mur si l'API est momentanément indisponible
+    }
+  }
+
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function timeAgo(ts){
+    const diff = Math.floor((Date.now() - ts) / 1000);
+    if(diff < 60) return "à l'instant";
+    if(diff < 3600) return Math.floor(diff/60) + " min";
+    if(diff < 86400) return Math.floor(diff/3600) + " h";
+    return Math.floor(diff/86400) + " j";
+  }
+
+  async function api(path, opts, silent){
+    if(!silent) showLoader();
+    try{
+      const res = await fetch(path, opts);
+      if(!res.ok) throw new Error('api error ' + res.status);
+      return await res.json();
+    }finally{
+      if(!silent) hideLoader();
+    }
+  }
+
+  function isUserTyping(){
+    const el = document.activeElement;
+    if(!el) return false;
+    if(el === input && input.value.trim().length > 0) return true;
+    if(el.classList && el.classList.contains('reply-input')) return true;
+    return false;
+  }
+
+  let lastPostsSignature = "";
+
+  async function fetchPosts(force){
+    if(!force && isUserTyping()) return; // ne pas interrompre une saisie en cours
+    try{
+      const data = await api(API, { headers:{'Authorization':'Bearer '+authToken} }, true);
+      const posts = data.posts || [];
+      const signature = JSON.stringify(posts.map(p => [p.id, p.ts, p.reactions, p.my_reaction, (p.replies||[]).length]));
+      statusDot.classList.remove('off');
+      if(force || signature !== lastPostsSignature){
+        lastPostsSignature = signature;
+        cachedPosts = posts;
+        const scrollY = window.scrollY;
+        render();
+        window.scrollTo(0, scrollY);
+      }
+    }catch(e){
+      statusDot.classList.add('off');
+    }
+  }
+
+  function updateTimes(){
+    document.querySelectorAll('[data-ts]').forEach(el => {
+      const ts = parseInt(el.getAttribute('data-ts'), 10);
+      if(!isNaN(ts)) el.textContent = timeAgo(ts);
+    });
+  }
+
+  function reactionsRow(post){
+    const r = post.reactions || {};
+    return REACTIONS.map(e => {
+      const c = r[e] || 0;
+      const active = post.my_reaction === e;
+      return `<button class="react-btn${active ? ' active' : ''}" data-id="${post.id}" data-emoji="${e}">${e}${c ? `<span class="react-count">${c}</span>` : ''}</button>`;
+    }).join('');
+  }
+
+  function avatarStyle(avatarData, fallbackVar){
+    return avatarData
+      ? `background-image:url(${avatarData});background-size:cover;background-position:center;`
+      : `background:var(${fallbackVar});`;
+  }
+
+  function repliesBlock(post){
+    const replies = post.replies || [];
+    const list = replies.map(r => `
+      <div class="reply">
+        <div class="avatar sm" style="${avatarStyle(r.anon ? '' : r.author_avatar, r.anon ? '--avatar-anon' : '--avatar-named')}">${r.anon || !r.author_avatar ? escapeHtml(r.author.charAt(0).toUpperCase()) : ''}</div>
+        <div class="reply-body">
+          <span class="reply-author" style="color:${r.anon ? 'var(--orange)' : 'var(--text)'}">${escapeHtml(r.author)}</span>
+          <span class="reply-time" data-ts="${r.ts}">${timeAgo(r.ts)}</span>
+          <div class="reply-text">${escapeHtml(r.text)}</div>
+        </div>
+      </div>
+    `).join('');
+    return `<div class="replies">${list}</div>`;
+  }
+
+  function render(){
+    let posts = [...cachedPosts].sort((a,b) => b.ts - a.ts);
+    if(currentFilter === 'pub') posts = posts.filter(p => !p.anon);
+    if(currentFilter === 'anon') posts = posts.filter(p => p.anon);
+
+    countEl.textContent = cachedPosts.length + (cachedPosts.length === 1 ? " message" : " messages");
+
+    if(posts.length === 0){
+      wall.innerHTML = `<div class="empty"><span class="big">Le mur est vide</span>Sois le premier à écrire quelque chose.</div>`;
+      return;
+    }
+
+    wall.innerHTML = posts.map(p => `
+      <div class="post ${p.anon ? 'anon' : 'pub'}" data-id="${p.id}">
+        <div class="post-head">
+          <div class="avatar" style="${avatarStyle(p.anon ? '' : p.author_avatar, p.anon ? '--avatar-anon' : '--avatar-named')}">${p.anon || !p.author_avatar ? escapeHtml(p.author.charAt(0).toUpperCase()) : ''}</div>
+          <span class="post-author">${escapeHtml(p.author)}</span>
+          <span class="post-time" data-ts="${p.ts}">${timeAgo(p.ts)}</span>
+        </div>
+        <div class="post-body">${escapeHtml(p.text)}</div>
+        <div class="post-actions">
+          ${reactionsRow(p)}
+          <button class="reply-toggle" data-id="${p.id}">Répondre</button>
+          ${p.owner_id === ownerId ? `<button class="post-del" data-id="${p.id}">Supprimer</button>` : ''}
+        </div>
+        ${(p.replies && p.replies.length) ? repliesBlock(p) : ''}
+        <div class="reply-form" id="replyform-${p.id}">
+          <input class="reply-input" id="replyinput-${p.id}" placeholder="Répondre…" maxlength="300">
+          <button class="reply-send" data-id="${p.id}">Envoyer</button>
+        </div>
+      </div>
+    `).join('');
+
+    wall.querySelectorAll('.react-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const emoji = btn.getAttribute('data-emoji');
+        showLoader();
+        try{
+          await api(`${API}/${id}/react`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},
+            body: JSON.stringify({emoji})
+          });
+          await fetchPosts(true);
+        }catch(e){}
+        hideLoader();
+      });
+    });
+
+    wall.querySelectorAll('.reply-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        document.getElementById(`replyform-${id}`).classList.toggle('open');
+      });
+    });
+
+    wall.querySelectorAll('.reply-send').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const inp = document.getElementById(`replyinput-${id}`);
+        const text = inp.value.trim();
+        if(!text) return;
+        showLoader();
+        try{
+          await api(`${API}/${id}/reply`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({text, author: isAnon ? "Anonyme" : username, anon: isAnon, owner_id: ownerId})
+          });
+          inp.value = '';
+          await fetchPosts(true);
+        }catch(e){}
+        hideLoader();
+      });
+    });
+
+    wall.querySelectorAll('.post-del').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        showLoader();
+        try{
+          await api(`${API}/${id}?owner_id=${encodeURIComponent(ownerId)}`, {method:'DELETE'});
+          await fetchPosts(true);
+        }catch(e){}
+        hideLoader();
+      });
+    });
+  }
+
+  toggleWrap.addEventListener('click', () => {
+    isAnon = !isAnon;
+    toggle.classList.toggle('on', isAnon);
+    toggleLabel.textContent = isAnon ? "Publier anonymement" : "Publier sous ton nom";
+    toggleLabel.classList.toggle('active', isAnon);
+  });
+
+  input.addEventListener('input', () => {
+    postBtn.disabled = input.value.trim().length === 0;
+    charCount.textContent = input.value.length;
+  });
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.getAttribute('data-filter');
+      render();
+    });
+  });
+
+  async function submitPost(){
+    const text = input.value.trim();
+    if(!text) return;
+    postBtn.disabled = true;
+    showLoader();
+    try{
+      await api(API, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          text,
+          author: isAnon ? "Anonyme" : username,
+          anon: isAnon,
+          owner_id: ownerId
+        })
+      });
+      input.value = "";
+      charCount.textContent = "0";
+      await fetchPosts(true);
+    }catch(e){
+      postBtn.disabled = false;
+    }
+    hideLoader();
+  }
+
+  postBtn.addEventListener('click', submitPost);
+  input.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){
+      submitPost();
+    }
+  });
+
+  loadCurrentUser();
+  fetchPosts();
+  setInterval(fetchPosts, 4000);
+  setInterval(updateTimes, 15000);
+</script>
+</body>
+</html>

@@ -355,21 +355,102 @@
     opacity:0;
   }
   .top-loader-bar.active{opacity:1;}
+
+  .hamburger-btn{
+    width:36px;height:36px;
+    border-radius:50%;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+
+  .sheet-overlay{
+    display:none;
+    position:fixed;inset:0;z-index:90;
+    background:rgba(0,0,0,0.55);
+  }
+  .sheet-overlay.open{display:block;}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;
+    background:var(--surface);
+    border-radius:18px 18px 0 0;
+    padding:8px 0 max(16px, env(safe-area-inset-bottom));
+    border:1px solid var(--border);
+    border-bottom:none;
+  }
+  .sheet-handle{
+    width:36px;height:4px;border-radius:3px;
+    background:var(--border);
+    margin:8px auto 6px;
+  }
+  .menu-profile-card{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 20px;
+    cursor:pointer;
+  }
+  .menu-profile-card .avatar{width:44px;height:44px;font-size:16px;}
+  .menu-profile-name{font-weight:700;font-size:15px;}
+  .menu-profile-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .sheet-divider{border-top:1px solid var(--border);margin:4px 0;}
+  .sheet-item{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 20px;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .sheet-item:active{background:var(--surface-2);}
+  .sheet-item .icon{width:22px;text-align:center;color:var(--orange);}
+  .sheet-item.disabled{color:var(--muted);}
+  .sheet-item.disabled .icon{color:var(--muted);}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--surface-2);border:1px solid var(--border);
+    color:var(--text);padding:10px 18px;border-radius:20px;
+    font-size:13px;z-index:110;display:none;
+  }
+  .toast.show{display:block;}
 </style>
 </head>
 <body>
 <div class="top-loader"><div class="top-loader-bar" id="topLoaderBar"></div></div>
 
 <header>
-  <div>
-    <div class="logo"><span class="a">A</span><span class="mong">mong</span></div>
-    <div class="tagline">le mur qu'on partage</div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="hamburger-btn" id="hamburgerBtn">☰</button>
+    <div>
+      <div class="logo"><span class="a">A</span><span class="mong">mong</span></div>
+      <div class="tagline">le mur qu'on partage</div>
+    </div>
   </div>
   <div style="display:flex;align-items:center;gap:12px;">
     <div class="count"><span class="status-dot" id="statusDot"></span><span id="count">0 messages</span></div>
     <button class="profile-btn" id="profileBtn"></button>
   </div>
 </header>
+
+<div class="sheet-overlay" id="menuSheetOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="menu-profile-card" id="menuProfileCard">
+      <div class="avatar" id="menuAvatar"></div>
+      <div>
+        <div class="menu-profile-name" id="menuDisplayName">—</div>
+        <div class="menu-profile-sub">Voir votre profil</div>
+      </div>
+    </div>
+    <div class="sheet-divider"></div>
+    <div class="sheet-item disabled" data-action="settings"><span class="icon">⚙️</span>Paramètres (bientôt)</div>
+    <div class="sheet-item disabled" data-action="help"><span class="icon">❓</span>Aide (bientôt)</div>
+    <div class="sheet-item" data-action="logout"><span class="icon">🚪</span>Se déconnecter</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <main>
   <div class="composer">
@@ -437,8 +518,41 @@
   const statusDot = document.getElementById('statusDot');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const profileBtn = document.getElementById('profileBtn');
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const menuSheetOverlay = document.getElementById('menuSheetOverlay');
+  const menuAvatar = document.getElementById('menuAvatar');
+  const menuDisplayName = document.getElementById('menuDisplayName');
+  const menuProfileCard = document.getElementById('menuProfileCard');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
 
   profileBtn.addEventListener('click', () => { window.location.href = 'profile.html'; });
+
+  hamburgerBtn.addEventListener('click', () => { menuSheetOverlay.classList.add('open'); });
+  menuSheetOverlay.addEventListener('click', (e) => {
+    if(e.target.id === 'menuSheetOverlay') menuSheetOverlay.classList.remove('open');
+  });
+  menuProfileCard.addEventListener('click', () => { window.location.href = 'profile.html'; });
+
+  document.querySelectorAll('#menuSheetOverlay .sheet-item').forEach(item => {
+    item.addEventListener('click', async () => {
+      const action = item.dataset.action;
+      menuSheetOverlay.classList.remove('open');
+      if(action === 'settings' || action === 'help'){
+        showToast('Bientôt disponible.');
+      }else if(action === 'logout'){
+        try{ await fetch('/api/logout', {method:'POST', headers:{'Authorization':'Bearer '+authToken}}); }catch(e){}
+        localStorage.removeItem('among_token');
+        localStorage.removeItem('among_user');
+        window.location.href = 'login.html';
+      }
+    });
+  });
 
   async function loadCurrentUser(){
     try{
@@ -452,13 +566,22 @@
       username = data.user.display_name;
       ownerId = data.user.id;
       localStorage.setItem('among_user', JSON.stringify(data.user));
+      const initial = (data.user.first_name || '?').charAt(0).toUpperCase();
       if(data.user.avatar_data){
         profileBtn.style.backgroundImage = `url(${data.user.avatar_data})`;
         profileBtn.textContent = '';
+        menuAvatar.style.backgroundImage = `url(${data.user.avatar_data})`;
+        menuAvatar.style.backgroundSize = 'cover';
+        menuAvatar.style.backgroundPosition = 'center';
+        menuAvatar.textContent = '';
       }else{
         profileBtn.style.backgroundImage = 'none';
-        profileBtn.textContent = (data.user.first_name || '?').charAt(0).toUpperCase();
+        profileBtn.textContent = initial;
+        menuAvatar.style.backgroundImage = 'none';
+        menuAvatar.style.background = 'var(--avatar-named)';
+        menuAvatar.textContent = initial;
       }
+      menuDisplayName.textContent = data.user.display_name;
     }catch(e){
       // pas bloquant pour l'affichage du mur si l'API est momentanément indisponible
     }
