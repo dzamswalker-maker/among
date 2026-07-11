@@ -260,10 +260,10 @@
     border:1px solid var(--border);
     color:var(--text);
     font-size:12.5px;
-    padding:4px 9px;
-    border-radius:14px;
+    padding:5px 10px;
+    border-radius:20px;
     cursor:pointer;
-    display:flex;align-items:center;gap:4px;
+    display:flex;align-items:center;gap:5px;
   }
   .react-btn:active{transform:scale(0.95);}
   .react-btn.active{background:var(--orange-dim);border-color:var(--orange);}
@@ -479,11 +479,11 @@
   const REACTIONS = ["❤️","👍","😂","😮","😢"];
 
   const REACTION_ICONS = {
-    "❤️": '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#ed4a5f"/><path d="M12 17s-5-3.1-6.7-6.2C4.3 8.7 5.3 6.5 7.5 6.5c1.3 0 2.2.7 2.9 1.7.7-1 1.6-1.7 2.9-1.7 2.2 0 3.2 2.2 2.2 4.3C17 13.9 12 17 12 17z" fill="#fff"/></svg>',
-    "👍": '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#4a90d9"/><path d="M9 11v7H6v-7h3zm3-1V7a1.5 1.5 0 0 1 1.5-1.5c.4 0 .7.15 1 .45L15 7l-.8 4h4a1.5 1.5 0 0 1 1.5 1.5l-1 5a1.5 1.5 0 0 1-1.5 1H10a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h2z" fill="#fff"/></svg>',
-    "😂": '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><path d="M8 10c.3-.7.9-.7 1.2 0M14.8 10c.3-.7.9-.7 1.2 0" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M7.5 13.2c1 2 2.9 3 4.5 3s3.5-1 4.5-3" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
-    "😮": '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><circle cx="8.7" cy="10" r="1.1" fill="#3a2a15"/><circle cx="15.3" cy="10" r="1.1" fill="#3a2a15"/><ellipse cx="12" cy="15.3" rx="2" ry="2.3" fill="#3a2a15"/></svg>',
-    "😢": '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><circle cx="8.7" cy="10.5" r="1.1" fill="#3a2a15"/><circle cx="15.3" cy="10.5" r="1.1" fill="#3a2a15"/><path d="M8 16.3c1.2-1.6 2.9-1.6 4-1.6s2.8 0 4 1.6" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
+    "❤️": '<svg viewBox="0 0 24 24" width="36" height="18"><circle cx="12" cy="12" r="11" fill="#ed4a5f"/><path d="M12 17s-5-3.1-6.7-6.2C4.3 8.7 5.3 6.5 7.5 6.5c1.3 0 2.2.7 2.9 1.7.7-1 1.6-1.7 2.9-1.7 2.2 0 3.2 2.2 2.2 4.3C17 13.9 12 17 12 17z" fill="#fff"/></svg>',
+    "👍": '<svg viewBox="0 0 24 24" width="36" height="18"><circle cx="12" cy="12" r="11" fill="#4a90d9"/><path d="M9 11v7H6v-7h3zm3-1V7a1.5 1.5 0 0 1 1.5-1.5c.4 0 .7.15 1 .45L15 7l-.8 4h4a1.5 1.5 0 0 1 1.5 1.5l-1 5a1.5 1.5 0 0 1-1.5 1H10a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h2z" fill="#fff"/></svg>',
+    "😂": '<svg viewBox="0 0 24 24" width="36" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><path d="M8 10c.3-.7.9-.7 1.2 0M14.8 10c.3-.7.9-.7 1.2 0" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M7.5 13.2c1 2 2.9 3 4.5 3s3.5-1 4.5-3" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
+    "😮": '<svg viewBox="0 0 24 24" width="36" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><circle cx="8.7" cy="10" r="1.1" fill="#3a2a15"/><circle cx="15.3" cy="10" r="1.1" fill="#3a2a15"/><ellipse cx="12" cy="15.3" rx="2" ry="2.3" fill="#3a2a15"/></svg>',
+    "😢": '<svg viewBox="0 0 24 24" width="36" height="18"><circle cx="12" cy="12" r="11" fill="#f7c34c"/><circle cx="8.7" cy="10.5" r="1.1" fill="#3a2a15"/><circle cx="15.3" cy="10.5" r="1.1" fill="#3a2a15"/><path d="M8 16.3c1.2-1.6 2.9-1.6 4-1.6s2.8 0 4 1.6" stroke="#3a2a15" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>',
   };
 
   const topLoaderBar = document.getElementById('topLoaderBar');
